@@ -93,8 +93,14 @@ page](https://unixnu.com/devices/sheng) provides an overview of `sheng` support.
 
 ## Build
 
+For the pinned macOS 27.3 workflow, start with the
+[MacSheng build and deployment skill](skills/build-deploy-macsheng/SKILL.md).
+It recommends GitHub Actions first and separates builds, temporary boots and
+explicitly approved updates.
+
 One command from this repository builds everything: dependencies, preflight,
 patches, kernel, package, firmware, payload, boot image and the manifest.
+The example below selects iPadOS; use the Skill above for macOS.
 
 ```sh
 UNIXNU_UNIQUE_CHIP_ID=<8 hex digits> scripts/package.sh --os 27 --uefi ../uefi-sheng

@@ -70,7 +70,11 @@
 
 ## 构建
 
-在本设备仓库中执行一条命令即可完成依赖准备、构建前检查、补丁应用、内核编译、打包、固件构建、载荷与启动镜像生成，以及清单生成。
+macOS 27.3 的锁定版本、Ubuntu 构建、临时启动与安全更新步骤见
+[MacSheng 构建部署 Skill](skills/build-deploy-macsheng/SKILL.md)。
+优先用 GitHub Actions；构建、临时启动和正式刷入分别验收。
+
+在本设备仓库中执行一条命令即可完成依赖准备、构建前检查、补丁应用、内核编译、打包、固件构建、载荷与启动镜像生成，以及清单生成。下面的示例选择 iPadOS；构建 macOS 请用上面的 Skill。
 
 ```sh
 UNIXNU_UNIQUE_CHIP_ID=<8 hex digits> scripts/package.sh --os 27 --uefi ../uefi-sheng

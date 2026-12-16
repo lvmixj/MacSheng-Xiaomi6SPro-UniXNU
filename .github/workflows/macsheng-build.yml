@@ -1,0 +1,80 @@
+name: MacSheng macOS 27.3 build
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Public host preflight, or private release on a trusted macOS runner
+        type: choice
+        options: [preflight, release]
+        default: preflight
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macsheng-build-${{ github.ref }}-${{ inputs.mode }}
+  cancel-in-progress: false
+
+jobs:
+  visibility:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Refuse a device-specific release on a public repository
+        env:
+          MODE: ${{ inputs.mode }}
+          PRIVATE_REPOSITORY: ${{ github.event.repository.private }}
+        run: |
+          if [[ "$MODE" == release && "$PRIVATE_REPOSITORY" != true ]]; then
+            echo '::error::Release requires a private repository and a trusted macOS runner. Use preflight here.'
+            exit 1
+          fi
+
+  preflight:
+    needs: visibility
+    if: inputs.mode == 'preflight'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check locked macOS profile, patches and packaging fixtures
+        run: |
+          set -euo pipefail
+          export MACSHENG_WORK="$(mktemp -d "$RUNNER_TEMP/macsheng-preflight.XXXXXXXX")"
+          bash skills/build-deploy-macsheng/scripts/actions-build.sh preflight
+
+  release:
+    needs: visibility
+    if: inputs.mode == 'release' && github.event.repository.private == true
+    runs-on: [self-hosted, macOS, macsheng-build]
+    environment: macsheng-release
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build and verify on the private runner
+        shell: bash
+        env:
+          MACSHENG_OUTPUT_ROOT: ${{ vars.MACSHENG_OUTPUT_ROOT }}
+          MACSHENG_DATA_SEED: ${{ vars.MACSHENG_DATA_SEED }}
+          MACSHENG_DATA_SEED_SHA256: ${{ vars.MACSHENG_DATA_SEED_SHA256 }}
+          MACSHENG_ROOT_POLICIES: ${{ vars.MACSHENG_ROOT_POLICIES }}
+          MACSHENG_CN_DONOR: ${{ vars.MACSHENG_CN_DONOR }}
+          MACSHENG_CN_DONOR_SHA256: ${{ vars.MACSHENG_CN_DONOR_SHA256 }}
+          MACSHENG_BOOT_MAX_BYTES: ${{ vars.MACSHENG_BOOT_MAX_BYTES }}
+          UNIXNU_UNIQUE_CHIP_ID: ${{ secrets.UNIXNU_UNIQUE_CHIP_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -d "${MACSHENG_OUTPUT_ROOT:?Set a dedicated private output directory}"
+          export MACSHENG_WORK="$(mktemp -d "$MACSHENG_OUTPUT_ROOT/macsheng-release.XXXXXXXX")"
+          bash skills/build-deploy-macsheng/scripts/actions-build.sh release
